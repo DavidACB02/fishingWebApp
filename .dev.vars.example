@@ -1,0 +1,5 @@
+# Variables solo para probar en local (copia este archivo como .dev.vars).
+# Con el servidor de pega (node test/mock-upstream.mjs) no hace falta clave real:
+AEMET_API_KEY=clave-de-prueba-local
+AEMET_BASE=http://127.0.0.1:8799/aemet
+SAIH_GUADALQUIVIR_BASE=http://127.0.0.1:8799/saih/

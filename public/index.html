@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c6f">
+<title>Fiching · Bitácora de pesca</title>
+<meta name="description" content="Embalses y ríos en tiempo real, tiempo de AEMET, fase lunar, bitácora de capturas y ranking entre amigos">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fiching">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<div class="wrap">
+  <div class="appbar">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12c3-4 7-6 11-6 5 0 8 3 9 6-1 3-4 6-9 6-4 0-8-2-11-6Z"/>
+        <path d="M13 6l4-3v6"/><circle cx="8" cy="11" r="1" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <div class="app-name">Fiching</div>
+      <div class="app-sub" id="app-sub">Agua, tiempo y capturas</div>
+    </div>
+    <button type="button" class="user-chip" id="user-chip" data-ir="panel"></button>
+  </div>
+
+  <!-- ============ INICIO ============ -->
+  <section class="view active" id="view-inicio" aria-label="Inicio">
+    <div class="zona">
+      <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Busca un embalse o un río" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Buscar embalse o río" enterkeyhint="search">
+        <div class="sugg" id="sugg" role="listbox" hidden></div>
+      </div>
+      <button type="button" class="gps-btn" id="btn-gps" aria-label="Usar mi ubicación" title="Usar mi ubicación">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </button>
+    </div>
+    <div class="zona-info" id="zona-info"></div>
+    <div class="subview active" id="sub-aguas"></div>
+    <div class="subview" id="sub-clima"></div>
+    <div class="subview" id="sub-cielo"></div>
+  </section>
+
+  <!-- ============ BITÁCORA ============ -->
+  <section class="view" id="view-bitacora" aria-label="Bitácora">
+    <header class="top">
+      <h1>Bitácora de Pesca</h1>
+      <p class="tagline">Registra tus capturas con foto y completa la checklist de especies</p>
+      <div class="stats">
+        <div class="stat accent">
+          <div class="label">Especies capturadas</div>
+          <div class="value"><span id="st-species">0</span><small> / <span id="st-total">0</span></small></div>
+          <div class="sub" id="st-species-sub">Progreso de la checklist</div>
+        </div>
+        <div class="stat">
+          <div class="label">Registros</div>
+          <div class="value" id="st-catches">0</div>
+          <div class="sub">Capturas anotadas entre todos</div>
+        </div>
+        <div class="stat">
+          <div class="label">Peces cobrados</div>
+          <div class="value" id="st-fish">0</div>
+          <div class="sub">Suma de todas las cantidades</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="log">Bitácora <span class="pill" id="pill-log">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="species">Especies <span class="pill" id="pill-species">0</span></button>
+      <button class="tab cta" role="tab" aria-selected="false" data-tab="add">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>
+        Registrar captura
+      </button>
+    </nav>
+
+    <section class="panel active" id="panel-log"><div id="log-content"></div></section>
+
+    <section class="panel" id="panel-species">
+      <div class="checklist-head">
+        <h2>Checklist de especies</h2>
+        <div class="progress-mini">
+          <div class="bar"><span id="prog-bar" style="width:0%"></span></div>
+          <span class="num" id="prog-num">0 / 0</span>
+        </div>
+      </div>
+      <div id="species-content"></div>
+    </section>
+
+    <section class="panel" id="panel-add">
+      <div class="form-card">
+        <h2 id="form-title">Nueva captura</h2>
+        <p class="lead" id="form-lead">Anota qué pescaste, cuánto y en qué condiciones. La foto es opcional.</p>
+        <div class="edit-banner" id="edit-banner" hidden><span>Estás editando una captura.</span><button type="button" class="link-btn" id="edit-cancel">Cancelar</button></div>
+        <div class="notice info" id="form-user"></div>
+        <form id="catch-form">
+          <div class="field">
+            <label for="f-species">Especie <span class="req">*</span></label>
+            <select id="f-species" required></select>
+            <div class="inv-warn" id="inv-warn" hidden></div>
+          </div>
+          <div class="field row2">
+            <div><label for="f-qty">Cantidad <span class="req">*</span></label><input id="f-qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></div>
+            <div><label for="f-date">Fecha <span class="req">*</span></label><input id="f-date" type="date" required></div>
+          </div>
+          <div class="field row2">
+            <div><label for="f-location">Lugar de pesca</label><input id="f-location" type="text" placeholder="Ej. Embalse de Iznájar" maxlength="80"></div>
+            <div><label for="f-weather">Clima</label>
+              <select id="f-weather">
+                <option value="">— Sin especificar —</option>
+                <option>Soleado</option><option>Nublado</option><option>Lluvia</option><option>Viento</option>
+                <option>Niebla</option><option>Tormenta</option><option>Frío</option><option>Calor</option>
+              </select></div>
+          </div>
+          <div class="field asist-campo" id="f-asist" hidden><label>Dar asistencias <span style="font-weight:400;color:var(--muted)">(quién te ayudó, opcional)</span></label><button type="button" class="asist-btn"></button></div>
+          <div class="field">
+            <label for="f-bait">Cebo / técnica</label>
+            <input id="f-bait" type="text" placeholder="Ej. Vinilo, spinning · Lombriz a fondo" maxlength="80">
+          </div>
+          <div class="field" id="photo-field">
+            <label>Foto de la captura</label>
+            <div class="photo-actions">
+              <label class="photo-btn" for="f-photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                <span>Galería</span>
+                <input id="f-photo" type="file" accept="image/*" multiple hidden>
+              </label>
+              <label class="photo-btn" for="f-photo-cam">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h8l2 3h3a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="3.6"/></svg>
+                <span>Cámara</span>
+                <input id="f-photo-cam" type="file" accept="image/*" capture="environment" hidden>
+              </label>
+            </div>
+            <div id="drop-label" class="photo-hint">Puedes elegir varias fotos de la galería (álbum) o hacer una nueva con la cámara</div>
+            <div class="photo-preview" id="photo-preview">
+              <div class="preview-grid" id="preview-grid"></div>
+              <div class="preview-actions">
+                <button type="button" class="ai-btn" id="ai-identify">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z"/><path d="M19 14l.7 1.9L21.5 16.6 19.7 17.3 19 19l-.7-1.7-1.8-.7 1.8-.7Z"/></svg>
+                  Identificar especie con IA
+                </button>
+                <button type="button" id="preview-remove">Quitar todas</button>
+              </div>
+              <div class="ai-result" id="ai-result" role="status"></div>
+            </div>
+          </div>
+          <button class="btn" type="submit" id="submit-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>
+            <span id="submit-label">Guardar captura</span>
+          </button>
+          <div class="form-msg" id="form-msg" role="status"></div>
+        </form>
+        <div class="status-line"><span class="dot" id="conn-dot"></span><span id="conn-text">Conectando…</span></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      Lista de especies orientativa de aguas de España (agua dulce, mar y cefalópodos). Las marcadas como <strong>invasoras</strong> están en el Catálogo Español de EEI; la obligación de no devolverlas vivas varía por comunidad autónoma (nunca se trasladan a otra agua). La carpa figura como exótica naturalizada, gestionada como pez deportivo. Verifica siempre la normativa, vedas y tallas mínimas de tu comunidad.
+    </footer>
+  </section>
+
+  <!-- ============ RANKING ============ -->
+  <section class="view" id="view-ranking" aria-label="Ranking">
+    <div class="rank-tools">
+      <div><h1 class="view-title">Ranking</h1></div>
+      <div class="seg" id="rank-periodo" role="group" aria-label="Periodo">
+        <button type="button" data-p="mes" aria-pressed="false">Mes</button>
+        <button type="button" data-p="anio" aria-pressed="false">Año</button>
+        <button type="button" data-p="todo" aria-pressed="true">Siempre</button>
+      </div>
+    </div>
+    <p class="view-lead">Ordena la clasificación por lo que quieras comparar.</p>
+    <div class="metric-row" id="rank-metrica" role="group" aria-label="Ordenar por"></div>
+    <div id="rank-list"></div>
+  </section>
+
+  <!-- ============ ADMINISTRACIÓN ============ -->
+  <section class="view" id="view-admin" aria-label="Administración">
+    <button type="button" class="link-btn volver" data-ir="panel">‹ Volver al panel</button>
+    <h1 class="view-title">Administración</h1>
+    <p class="view-lead" id="admin-resumen">Usuarios registrados</p>
+    <div class="search admin-buscar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="admin-buscar" type="search" placeholder="Buscar usuario" autocomplete="off" aria-label="Buscar usuario">
+    </div>
+    <div id="admin-lista"></div>
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom:4px">Registro de cambios</div>
+      <div class="list" id="admin-registro"></div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL ============ -->
+  <section class="view" id="view-panel" aria-label="Panel de usuario">
+    <h1 class="view-title">Panel</h1>
+    <p class="view-lead">Apunta lo que pasa en el agua con un toque.</p>
+    <div id="panel-body"></div>
+  </section>
+</div>
+
+<nav class="sub-nav" id="sub-nav" aria-label="Secciones de Inicio">
+  <div class="inner">
+    <button type="button" class="sub-btn" data-sub="aguas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>Aguas
+    </button>
+    <button type="button" class="sub-btn" data-sub="clima">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M18 20a4 4 0 0 0 0-8 5.3 5.3 0 0 0-10.2 1.8A3.1 3.1 0 0 0 8 20Z"/></svg>Clima
+    </button>
+    <button type="button" class="sub-btn" data-sub="cielo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/><path d="M17 3v3M15.5 4.5h3"/></svg>Cielo
+    </button>
+  </div>
+</nav>
+
+<nav class="bottom-nav" aria-label="Secciones">
+  <div class="inner">
+    <button type="button" class="nav-btn" data-ir="inicio" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 20c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><circle cx="16.5" cy="6.5" r="3"/></svg>
+      Inicio
+    </button>
+    <button type="button" class="nav-btn" data-ir="bitacora">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M9 9h6M9 13h4"/></svg>
+      Bitácora
+    </button>
+    <button type="button" class="nav-btn" data-ir="ranking">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>
+      Ranking
+    </button>
+    <button type="button" class="nav-btn" data-ir="panel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg>
+      Panel
+      <span class="dot-alert" id="nav-panel-dot" hidden></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Captura rápida desde el panel -->
+<div class="sheet-bg" id="sheet-captura" role="dialog" aria-modal="true" aria-labelledby="cap-titulo">
+  <form class="sheet" id="cap-form">
+    <h2 id="cap-titulo">Nueva captura</h2>
+    <img class="sheet-photo" id="cap-foto" alt="Foto de la captura">
+    <div class="ai-result" id="cap-ia" role="status" style="margin:-4px 0 12px"></div>
+    <div class="field"><label for="cap-especie">Especie <span class="req">*</span></label><select id="cap-especie" required></select></div>
+    <div class="field row2">
+      <div><label for="cap-qty">Cantidad</label>
+        <div class="stepper"><button type="button" id="cap-menos" aria-label="Uno menos">−</button><input id="cap-qty" type="number" min="1" max="999" value="1" inputmode="numeric"><button type="button" id="cap-mas" aria-label="Uno más">+</button></div></div>
+      <div><label for="cap-lugar">Lugar</label><input id="cap-lugar" type="text" maxlength="80" placeholder="Opcional"></div>
+    </div>
+    <div class="field asist-campo" id="cap-asist" hidden><label>Dar asistencias <span style="font-weight:400;color:var(--muted)">(quién te ayudó, opcional)</span></label><button type="button" class="asist-btn"></button></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" id="cap-cancelar">Cancelar</button>
+      <button type="submit" class="btn block" id="cap-guardar">Guardar en la bitácora</button>
+    </div>
+    <div class="form-msg" id="cap-msg" role="status"></div>
+  </form>
+</div>
+
+<!-- Hoja genérica con lista (equipo, pedir asistencia) -->
+<div class="sheet-bg" id="sheet-lista" role="dialog" aria-modal="true" aria-labelledby="lista-titulo">
+  <div class="sheet">
+    <h2 id="lista-titulo"></h2>
+    <div id="lista-cuerpo"></div>
+    <div class="sheet-actions" id="lista-pie"></div>
+  </div>
+</div>
+
+<!-- Dar asistencias: usuarios registrados, solo se marcan los del equipo de la salida -->
+<div class="sheet-bg sheet-encima" id="sheet-asist" role="dialog" aria-modal="true" aria-labelledby="asist-titulo">
+  <div class="sheet">
+    <h2 id="asist-titulo">Dar asistencias</h2>
+    <div id="asist-cuerpo"></div>
+    <div class="sheet-actions"><button type="button" class="btn ghost" id="asist-cancelar">Cancelar</button><button type="button" class="btn teal block" id="asist-listo">Listo</button></div>
+  </div>
+</div>
+
+<!-- Edición de un usuario (administración) -->
+<div class="sheet-bg" id="sheet-admin" role="dialog" aria-modal="true" aria-labelledby="adm-titulo">
+  <form class="sheet" id="adm-form" autocomplete="off">
+    <h2 id="adm-titulo">Usuario</h2>
+    <div class="field"><label for="adm-nick">Apodo</label><input id="adm-nick" type="text" maxlength="20" required></div>
+
+    <div class="adm-seccion">
+      <div class="adm-cab"><span class="eyebrow">Contadores</span><button type="button" class="link-btn" id="adm-reales">Volver a los reales</button></div>
+      <div class="adm-contadores" id="adm-contadores"></div>
+      <p class="adm-nota">Los registros reales no se borran: se guarda la diferencia como ajuste. Los ajustes cuentan en el ranking «Siempre» y en su panel, no en «Mes» ni «Año». La efectividad se recalcula sola.</p>
+    </div>
+
+    <div class="adm-seccion">
+      <span class="eyebrow">PIN</span>
+      <div class="field" style="margin-top:8px"><label for="adm-pin">Nuevo PIN <span style="font-weight:400;color:var(--muted)">(déjalo vacío para no cambiarlo)</span></label>
+        <input id="adm-pin" class="pin-input" type="text" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="••••" autocomplete="off"></div>
+      <p class="adm-nota">El PIN actual no se puede ver: se guarda cifrado y ni el servidor lo conoce. Puedes poner uno nuevo; se cerrarán sus sesiones y tendrá que entrar con él.</p>
+      <div class="notice" id="adm-bloqueo" hidden><span id="adm-bloqueo-txt"></span><button type="button" class="link-btn" id="adm-desbloquear" style="margin-left:auto">Desbloquear</button></div>
+    </div>
+
+    <div class="adm-seccion">
+      <label class="adm-check"><input type="checkbox" id="adm-admin"> <span><strong>Administrador</strong><br><span class="adm-nota" id="adm-admin-nota"></span></span></label>
+      <div class="adm-linea"><span id="adm-sesiones-txt"></span><button type="button" class="link-btn" id="adm-cerrar-sesiones">Cerrar sesiones</button></div>
+    </div>
+
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" id="adm-cancelar">Cancelar</button>
+      <button type="submit" class="btn teal block" id="adm-guardar">Guardar cambios</button>
+    </div>
+    <div class="form-msg" id="adm-msg" role="status"></div>
+
+    <details class="adm-peligro" id="adm-peligro">
+      <summary>Borrar usuario</summary>
+      <div class="field" style="margin-top:10px"><label for="adm-capturas">Sus capturas de la bitácora</label>
+        <select id="adm-capturas"><option value="anonimas">Mantenerlas como anónimas</option><option value="borrar">Borrarlas con sus fotos</option></select></div>
+      <div class="field"><label for="adm-confirma">Escribe su apodo para confirmar</label><input id="adm-confirma" type="text" autocomplete="off"></div>
+      <button type="button" class="btn danger" id="adm-borrar">Borrar usuario definitivamente</button>
+    </details>
+  </form>
+</div>
+
+<div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Visor de fotos">
+  <button class="lb-close" id="lb-close" aria-label="Cerrar">&times;</button>
+  <button class="lb-btn lb-prev" id="lb-prev" aria-label="Anterior">&#8249;</button>
+  <img class="lb-img" id="lb-img" alt="Foto de la captura">
+  <button class="lb-btn lb-next" id="lb-next" aria-label="Siguiente">&#8250;</button>
+  <div class="lb-count" id="lb-count"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

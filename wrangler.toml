@@ -1,0 +1,25 @@
+# Fiching — app de pesca (Cloudflare Pages + Functions).
+# Mismo proyecto y mismos bindings que la bitácora original: comparten base de datos y fotos.
+
+name = "bitacora-pesca-app"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "public"    # solo se publica esta carpeta (antes era "." y se subía todo)
+
+# --- Base de datos D1 (capturas, usuarios, picadas, salidas, caché) ---
+[[d1_databases]]
+binding = "DB"                       # nombre de variable que usa el código (no cambiar)
+database_name = "bitacora-pesca"
+database_id = "TU_DATABASE_ID"   # wrangler d1 create bitacora-pesca
+
+# --- Bucket R2 (fotos) ---
+[[r2_buckets]]
+binding = "PHOTOS"                   # nombre de variable que usa el código (no cambiar)
+bucket_name = "bitacora-pesca-fotos"
+
+# --- Workers AI (identificación de especies) ---
+[ai]
+binding = "AI"
+
+# Secretos (NO van en este archivo; se guardan con `wrangler pages secret put`):
+#   AEMET_API_KEY   clave gratuita de AEMET OpenData (predicción del tiempo)
+#   CODIGO_GRUPO    opcional: si existe, hace falta para crear un usuario nuevo

@@ -1,0 +1,18 @@
+# Cabeceras de seguridad para todo el sitio
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(self), camera=(self)
+
+# La API nunca se cachea
+/api/*
+  Cache-Control: no-store
+
+# El código de la app se revalida siempre, para que un despliegue nuevo se vea al momento
+/js/*
+  Cache-Control: no-cache
+/app.css
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache

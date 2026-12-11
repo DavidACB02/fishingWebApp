@@ -1,0 +1,17 @@
+{
+  "name": "Fiching · Bitácora de pesca",
+  "short_name": "Fiching",
+  "description": "Embalses y ríos en tiempo real, tiempo de AEMET, fase lunar, bitácora de capturas y ranking.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef1ef",
+  "theme_color": "#0e7c6f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
